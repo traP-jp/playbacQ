@@ -669,7 +669,7 @@ drogon::Task<drogon::HttpResponsePtr> videos::getVideo([[maybe_unused]] HttpRequ
 	}
 }
 
-drogon::Task<drogon::HttpResponsePtr> videos::patchVideo([[maybe_unused]] HttpRequestPtr req, std::string id) {
+drogon::Task<drogon::HttpResponsePtr> videos::patchVideo(HttpRequestPtr req, std::string id) {
 	auto jsonPtr = req->getJsonObject();
 	if (!jsonPtr || !jsonPtr->isObject() || jsonPtr->empty()) {
 		auto resp = drogon::HttpResponse::newHttpResponse();
@@ -856,7 +856,7 @@ drogon::Task<drogon::HttpResponsePtr> videos::getVideoPlayM3u8([[maybe_unused]] 
 	}
 }
 
-drogon::Task<drogon::HttpResponsePtr> videos::incrementVideoViews([[maybe_unused]] HttpRequestPtr req, std::string id) {
+drogon::Task<drogon::HttpResponsePtr> videos::incrementVideoViews(HttpRequestPtr req, std::string id) {
 	drogon::orm::CoroMapper<drogon_model::playbacq::Videos> mapper(drogon::app().getDbClient());
 	try {
 		auto video = co_await mapper.findByPrimaryKey(id);
@@ -866,7 +866,6 @@ drogon::Task<drogon::HttpResponsePtr> videos::incrementVideoViews([[maybe_unused
 			resp->setBody("Video is not available for viewing");
 			co_return resp;
 		}
-		std::string video_id = *video.getVideoId();
 		std::string client_ip = req->getHeader("X-Real-IP");
 		if (!client_ip.empty()) {
 			auto pos = client_ip.find(',');
@@ -874,8 +873,8 @@ drogon::Task<drogon::HttpResponsePtr> videos::incrementVideoViews([[maybe_unused
 		} else {
 			client_ip = req->getPeerAddr().toIp();
 		}
-		std::string history_key = "viewed:" + video_id + ":" + client_ip;
-		std::string counter_key = "pending_views:" + video_id;
+		std::string history_key = "viewed:" + id + ":" + client_ip;
+		std::string counter_key = "pending_views:" + id;
 		int video_duration = *video.getDuration();
 
 		auto redis = drogon::app().getRedisClient();
@@ -1003,7 +1002,7 @@ drogon::Task<drogon::HttpResponsePtr> videos::removeLike(HttpRequestPtr req, std
 	}
 }
 
-drogon::Task<drogon::HttpResponsePtr> videos::getVideoTopThumbnail([[maybe_unused]] HttpRequestPtr req, std::string id) {
+drogon::Task<drogon::HttpResponsePtr> videos::getVideoTopThumbnail(HttpRequestPtr req, std::string id) {
 	co_return co_await getVideoThumbnails(req, id, "thumbnail.jpg");
 }
 
