@@ -1301,6 +1301,107 @@ paths:
           description: "アクセスが拒否されました。"
         "500":
           description: "サーバー内部エラー"
+  /api/videos/{id}/reactions:
+    get:
+      summary: "リアクションリストの取得"
+      operationId: getVideoReactions
+      x-tested: false
+      tags:
+        - Reaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: "動画のID"
+      responses:
+        "200":
+          description: "リアクションリストを返します。"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    userId:
+                      type: string
+                      description: "リアクションをしたユーザーのID"
+                    reaction:
+                      type: string
+                      format: uuid
+                      description: "リアクション(スタンプUUID)"
+                    timestamp:
+                      type: number
+                      format: double
+                      description: "リアクションされた動画のタイムスタンプ"
+        "403":
+          description: "アクセスが拒否されました。"
+        "404":
+          description: "動画が見つかりませんでした。"
+        "500":
+          description: "サーバー内部エラー"
+    post:
+      summary: "リアクションの追加"
+      operationId: addVideoReaction
+      x-tested: false
+      tags:
+        - Reaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: "動画のID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reaction:
+                  type: string
+                  format: uuid
+                  description: "リアクション(スタンプUUID)"
+                timestamp:
+                  type: number
+                  format: double
+                  description: "リアクション時の動画のタイムスタンプ"
+      responses:
+        "200":
+          description: "リアクションが追加されました。"
+        "403":
+          description: "アクセスが拒否されました。"
+        "404":
+          description: "動画が見つかりませんでした。"
+        "500":
+          description: "サーバー内部エラー"
+  /ws/reactions:
+    get:
+      summary: "リアクション送受信用WebSocket"
+      operationId: connectReactionsWebSocket
+      description: |
+        リアルタイムでリアクションを受信するためのWebSocketエンドポイントです。
+        ※このエンドポイントはHTTP GETリクエストからWebSocket(ws:// または wss://)へアップグレードされます。
+        リアクションの追加自体は `POST /api/videos/{id}/reactions` を使用してください。
+      x-tested: false
+      tags:
+        - Reaction
+      parameters:
+        - name: video_id
+          in: query
+          required: true
+          schema:
+            type: string
+          description: "接続する動画のID"
+      responses:
+        "101":
+          description: "Switching Protocols (WebSocket接続確立)"
+        "400":
+          description: "video_idが指定されていない等のエラー"
 components:
   schemas:
     Video:

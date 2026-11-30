@@ -64,3 +64,12 @@ CREATE TABLE IF NOT EXISTS live_videos (
 	PRIMARY KEY (video_id, channel_id),
 	FOREIGN KEY (video_id) REFERENCES videos(video_id) ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS reactions (
+	reaction_id INT AUTO_INCREMENT PRIMARY KEY,
+	video_id VARCHAR(255) NOT NULL,
+	user_id VARCHAR(32) NOT NULL,
+	emoji VARCHAR(32) NOT NULL,
+	timestamp DOUBLE NOT NULL,
+	created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP,
+	FOREIGN KEY (video_id) REFERENCES videos(video_id) ON DELETE CASCADE
+);
