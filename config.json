@@ -288,6 +288,11 @@
                 "traQAPI"
             ],
             "config": {}
+        },
+        {
+            "name" : "ReactionPlugin",
+            "dependencies" : [],
+            "config" : {}
         }
     ],
     "custom_config": {

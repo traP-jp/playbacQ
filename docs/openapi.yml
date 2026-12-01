@@ -1325,7 +1325,7 @@ paths:
                 items:
                   type: object
                   properties:
-                    userId:
+                    user_id:
                       type: string
                       description: "リアクションをしたユーザーのID"
                     reaction:
