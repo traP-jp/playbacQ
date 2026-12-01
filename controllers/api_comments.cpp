@@ -43,7 +43,7 @@ drogon::Task<drogon::HttpResponsePtr> comments::getComments([[maybe_unused]] Htt
     }
 }
 
-drogon::Task<drogon::HttpResponsePtr> comments::postComment([[maybe_unused]] HttpRequestPtr req, std::string videoId) {
+drogon::Task<drogon::HttpResponsePtr> comments::postComment(HttpRequestPtr req, std::string videoId) {
     auto jsonPtr = req->getJsonObject();
     if (!jsonPtr) {
         auto resp = drogon::HttpResponse::newHttpResponse();
@@ -150,7 +150,7 @@ drogon::Task<drogon::HttpResponsePtr> comments::deleteComment(HttpRequestPtr req
     }
 }
 
-drogon::Task<drogon::HttpResponsePtr> comments::getEmbedComments([[maybe_unused]] HttpRequestPtr req, std::string videoId) {
+drogon::Task<drogon::HttpResponsePtr> comments::getEmbedComments(HttpRequestPtr req, std::string videoId) {
     // 一応こっちでも認証
     auto token = req->getOptionalParameter<std::string>("token").value_or("");
     if (!Token::validateToken(videoId, token)) {

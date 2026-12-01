@@ -5,6 +5,7 @@
 #include <sys/socket.h>
 #include <netdb.h>
 #include <arpa/inet.h>
+#include "plugins/ReactionPlugin.h"
 
 std::string resolveHostname(const std::string& hostname) {
     struct addrinfo hints {}, * res;
@@ -73,6 +74,7 @@ int main() {
 #endif
 
     drogon::app().getLoop()->runEvery(60.0, []() {
+        // 再生回数の更新
         drogon::async_run([]() -> drogon::Task<void> {
             auto client = drogon::app().getDbClient();
             auto redis = drogon::app().getRedisClient();
@@ -108,6 +110,15 @@ int main() {
             }
             catch (const std::exception& e) {
                 std::cerr << "Error while updating view counts: " << e.what() << std::endl;
+            }
+            });
+        // リアクションの更新
+        drogon::async_run([]() -> drogon::Task<void> {
+            auto reactionPlugin = drogon::app().getPlugin<ReactionPlugin>();
+            if (reactionPlugin) {
+                co_await reactionPlugin->flushReactions();
+            } else {
+                std::cerr << "ReactionPlugin not found" << std::endl;
             }
             });
         });

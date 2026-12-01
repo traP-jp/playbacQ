@@ -34,7 +34,7 @@ void CommentController::handleNewConnection(const drogon::HttpRequestPtr& req,
         rooms[video_id].insert(wsConnPtr);
     }
 
-    std::cout << "New user joined room: " << video_id << std::endl;
+    std::cout << "[Comment websocket] New user joined room: " << video_id << std::endl;
 }
 
 void CommentController::handleConnectionClosed(const drogon::WebSocketConnectionPtr& wsConnPtr)
@@ -52,13 +52,19 @@ void CommentController::handleConnectionClosed(const drogon::WebSocketConnection
                 rooms.erase(video_id);
             }
         }
-        std::cout << "User left room: " << video_id << std::endl;
+        std::cout << "[Comment websocket] User left room: " << video_id << std::endl;
     }
 }
 
 void CommentController::handleNewMessage(const drogon::WebSocketConnectionPtr& wsConnPtr,
-    [[maybe_unused]] std::string&& message,
-    [[maybe_unused]] const drogon::WebSocketMessageType& type)
+    std::string&& message,
+    const drogon::WebSocketMessageType& type)
 {
-    wsConnPtr->forceClose();
+    if (type == drogon::WebSocketMessageType::Text) {
+        std::cout << "[Comment websocket] Received message of size: " << message.size() << std::endl;
+        wsConnPtr->forceClose();
+    } else if (type == drogon::WebSocketMessageType::Binary) {
+        std::cout << "[Comment websocket] Received binary message of size: " << message.size() << std::endl;
+        wsConnPtr->forceClose();
+    }
 }

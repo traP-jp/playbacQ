@@ -16,6 +16,11 @@
 				"traQAPI"
 			],
 			"config": {}
+		},
+		{
+			"name": "ReactionPlugin",
+			"dependencies": [],
+			"config": {}
 		}
 	],
 	"redis_clients": [

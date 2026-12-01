@@ -18,6 +18,7 @@
 #include <vector>
 #include "../controllers/websocket_comments.h"
 #include "../plugins/BotPlugin.h"
+#include "../plugins/ReactionPlugin.h"
 
 extern std::atomic<unsigned int> g_youtubeVideosListCalls;
 extern std::mutex g_youtubeRequestMutex;
@@ -1700,4 +1701,116 @@ DROGON_TEST(CHANNEL_API_TEST)
 	CHECK(std::ranges::contains(channelIds, "channel-id-001"));
 	CHECK(std::ranges::contains(channelIds, "channel-id-002"));
 	CHECK(std::ranges::contains(channelIds, "channel-id-003"));
+}
+
+DROGON_TEST(REACTION_TEST)
+{
+	// 動画を投稿
+	std::optional<std::string> videoIdOpt = postVideo("リアクションテスト");
+	REQUIRE(videoIdOpt.has_value());
+	const std::string& videoId = videoIdOpt.value();
+	// 動画にリアクションを追加
+	Json::Value reactionBody;
+	// bodyが空なら400
+	auto resp = sendSyncRequest(drogon::Post, "/api/videos/" + videoId + "/reactions", reactionBody);
+	REQUIRE(resp != nullptr);
+	CHECK(resp->getStatusCode() == drogon::k400BadRequest);
+	// 片方のみも400
+	reactionBody["timestamp"] = 0.1;
+	resp = sendSyncRequest(drogon::Post, "/api/videos/" + videoId + "/reactions", reactionBody);
+	REQUIRE(resp != nullptr);
+	CHECK(resp->getStatusCode() == drogon::k400BadRequest);
+	Json::Value reactionBody2;
+	reactionBody2["reaction"] = "reaction_2";
+	resp = sendSyncRequest(drogon::Post, "/api/videos/" + videoId + "/reactions", reactionBody2);
+	REQUIRE(resp != nullptr);
+	CHECK(resp->getStatusCode() == drogon::k400BadRequest);
+	// timestampが正常でない場合は400
+	reactionBody2["reaction"] = "reaction_2";
+	reactionBody2["timestamp"] = "abc";
+	resp = sendSyncRequest(drogon::Post, "/api/videos/" + videoId + "/reactions", reactionBody2);
+	REQUIRE(resp != nullptr);
+	CHECK(resp->getStatusCode() == drogon::k400BadRequest);
+	// reactionが空文字の場合は400
+	reactionBody["reaction"] = "";
+	reactionBody["timestamp"] = 0.1;
+	resp = sendSyncRequest(drogon::Post, "/api/videos/" + videoId + "/reactions", reactionBody);
+	REQUIRE(resp != nullptr);
+	CHECK(resp->getStatusCode() == drogon::k400BadRequest);
+	// 正常系
+	reactionBody["reaction"] = "reaction_1";
+	reactionBody["timestamp"] = 0.1;
+	resp = sendSyncRequest(drogon::Post, "/api/videos/" + videoId + "/reactions", reactionBody);
+	REQUIRE(resp != nullptr);
+	CHECK(resp->getStatusCode() == drogon::k200OK);
+	// もう1個追加
+	reactionBody["reaction"] = "reaction_2";
+	reactionBody["timestamp"] = 0.2;
+	resp = sendSyncRequest(drogon::Post, "/api/videos/" + videoId + "/reactions", reactionBody);
+	REQUIRE(resp != nullptr);
+	CHECK(resp->getStatusCode() == drogon::k200OK);
+
+	// 動画のリアクション一覧を取得
+	resp = sendSyncRequest(drogon::Get, "/api/videos/" + videoId + "/reactions");
+	REQUIRE(resp != nullptr);
+	CHECK(resp->getStatusCode() == drogon::k200OK);
+	auto json = resp->getJsonObject();
+	REQUIRE(json != nullptr);
+	CHECK(json->isArray());
+	CHECK(json->size() == 2);
+	// 追加したリアクションが含まれていることを確認
+	std::set<std::pair<std::string, double>> expectedReactions = {
+		{ "reaction_1", 0.1 },
+		{ "reaction_2", 0.2 }
+	};
+	std::set<std::pair<std::string, double>> gotReactions;
+	for (const auto& item : *json) {
+		gotReactions.emplace(item["reaction"].asString(), item["timestamp"].asDouble());
+	}
+	CHECK(expectedReactions == gotReactions);
+	// 1秒間に上限を超えるリアクションを追加するとLILOにより古いリアクションが削除されることを確認
+	// まずは1秒間に20個のリアクションをさらに追加
+	for (int i = 0; i < 20; ++i) {
+		reactionBody["reaction"] = "reaction_" + std::to_string(i + 3);
+		reactionBody["timestamp"] = 0.3 + i * 0.01;
+		resp = sendSyncRequest(drogon::Post, "/api/videos/" + videoId + "/reactions", reactionBody);
+		REQUIRE(resp != nullptr);
+		CHECK(resp->getStatusCode() == drogon::k200OK);
+	}
+	// リアクション一覧を取得(1秒当たり最大20個なので、最初の2つのリアクションは削除されているはず)
+	resp = sendSyncRequest(drogon::Get, "/api/videos/" + videoId + "/reactions");
+	REQUIRE(resp != nullptr);
+	CHECK(resp->getStatusCode() == drogon::k200OK);
+	json = resp->getJsonObject();
+	REQUIRE(json != nullptr);
+	CHECK(json->isArray());
+	CHECK(json->size() == 20);
+	// 最初の2つのリアクションが削除されていることを確認
+	std::set<std::pair<std::string, double>> expectedRemainingReactions, gotRemainingReactions;
+	for (int i = 0; i < 20; ++i) {
+		expectedRemainingReactions.emplace("reaction_" + std::to_string(i + 3), 0.3 + i * 0.01);
+	}
+	for (const auto& item : *json) {
+		gotRemainingReactions.emplace(item["reaction"].asString(), item["timestamp"].asDouble());
+	}
+	CHECK(expectedRemainingReactions == gotRemainingReactions);
+	// DB書き込みテスト
+	auto* reactionPlugin = drogon::app().getPlugin<ReactionPlugin>();
+	REQUIRE(reactionPlugin != nullptr);
+	sync_wait(reactionPlugin->flushReactions());
+	// もう一度getして同じであることを確認
+	resp = sendSyncRequest(drogon::Get, "/api/videos/" + videoId + "/reactions");
+	REQUIRE(resp != nullptr);
+	CHECK(resp->getStatusCode() == drogon::k200OK);
+	auto jsonAfterFlush = resp->getJsonObject();
+	REQUIRE(jsonAfterFlush != nullptr);
+	CHECK(jsonAfterFlush->isArray());
+	CHECK(jsonAfterFlush->size() == 20);
+	gotRemainingReactions.clear();
+	for (const auto& item : *jsonAfterFlush) {
+		gotRemainingReactions.emplace(item["reaction"].asString(), item["timestamp"].asDouble());
+	}
+	CHECK(expectedRemainingReactions == gotRemainingReactions);
+	// クリーンアップ
+	CHECK(deleteVideo(videoId));
 }

@@ -14,7 +14,7 @@ private:
   static std::unordered_map<std::string, std::unordered_set<drogon::WebSocketConnectionPtr>> rooms;
 public:
   static void broadcastToRoom(const std::string& video_id, const std::string& message);
-  
+
   void handleNewMessage(const drogon::WebSocketConnectionPtr& wsConnPtr,
     std::string&& message,
     const drogon::WebSocketMessageType& type) override;

@@ -54,11 +54,21 @@ erDiagram
 	double delay
 	DATETIME(3) actual_start_time
   }
+
+  reactions {
+	int reaction_id PK
+	varchar video_id FK
+	varchar user_id FK
+	varchar emoji
+	double timestamp
+	datetime created_at
+  }
   
   videos||--o{comments : has
   videos||--o{video_tags : has
   tags||--o{video_tags : tagged_with
   videos||--o{video_likes : has
   videos||--o{live_videos : has
+  videos||--o{reactions : has
 ```
 
