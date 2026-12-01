@@ -2,17 +2,18 @@
 #include <drogon/orm/CoroMapper.h>
 #include <drogon/orm/Criteria.h>
 #include <drogon/PubSubService.h>
+#include "websocket_reactions.h"
 #include "../models/Videos.h"
 #include "../plugins/ReactionPlugin.h"
 
 using namespace api;
 
-drogon::Task<drogon::HttpResponsePtr>  reactions::getReactions([[maybe_unused]] HttpRequestPtr req, std::string videoId)
+drogon::Task<drogon::HttpResponsePtr> reactions::getReactions([[maybe_unused]] HttpRequestPtr req, std::string videoId)
 {
 	co_return co_await drogon::app().getPlugin<ReactionPlugin>()->getReactions(videoId);
 }
 
-drogon::Task<drogon::HttpResponsePtr>  reactions::postReaction(HttpRequestPtr req, std::string videoId)
+drogon::Task<drogon::HttpResponsePtr> reactions::postReaction(HttpRequestPtr req, std::string videoId)
 {
 	auto jsonPtr = req->getJsonObject();
 	if (!jsonPtr) {
@@ -74,6 +75,9 @@ drogon::Task<drogon::HttpResponsePtr>  reactions::postReaction(HttpRequestPtr re
 		co_await trans->execCommandCoro("RPUSH %s %s", key.c_str(), reactionStr.c_str());
 		co_await trans->execCommandCoro("SADD %s", pending_key.c_str());
 		co_await trans->executeCoro();
+
+		// WebSocketでリアルタイムに反応を配信
+		ReactionController::broadcastToRoom(videoId, reactionStr);
 
 		auto resp = drogon::HttpResponse::newHttpJsonResponse(Json::objectValue);
 		resp->setStatusCode(drogon::HttpStatusCode::k200OK);
