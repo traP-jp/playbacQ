@@ -1797,7 +1797,7 @@ DROGON_TEST(REACTION_TEST)
 	// DB書き込みテスト
 	auto* reactionPlugin = drogon::app().getPlugin<ReactionPlugin>();
 	REQUIRE(reactionPlugin != nullptr);
-	reactionPlugin->flushReactions();
+	sync_wait(reactionPlugin->flushReactions());
 	// もう一度getして同じであることを確認
 	resp = sendSyncRequest(drogon::Get, "/api/videos/" + videoId + "/reactions");
 	REQUIRE(resp != nullptr);
