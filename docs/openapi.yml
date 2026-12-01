@@ -115,7 +115,7 @@ paths:
       summary: "外部動画を取り込む"
       description: "外部動画サービスから動画を取り込みます。titleやdescriptionを省略した場合は、外部サービスから取得した情報を使用します。現在はYoutubeのみサポートされています。"
       operationId: importExternalVideo
-      x-tested: false
+      x-tested: true
       tags:
         - Video
       requestBody:
@@ -1154,7 +1154,7 @@ paths:
     get:
       summary: "ユーザーがいいねした動画ID一覧の取得"
       operationId: getUserLikes
-      x-tested: false
+      x-tested: true
       tags:
         - User
       parameters:
@@ -1274,7 +1274,7 @@ paths:
       summary: "チャンネルリストの取得"
       description: "指定した文字列を含むチャンネルのリストを取得します。"
       operationId: getTraqChannels
-      x-tested: false
+      x-tested: true
       tags:
         - channel
       responses:
@@ -1305,7 +1305,7 @@ paths:
     get:
       summary: "リアクションリストの取得"
       operationId: getVideoReactions
-      x-tested: false
+      x-tested: true
       tags:
         - Reaction
       parameters:
@@ -1345,7 +1345,7 @@ paths:
     post:
       summary: "リアクションの追加"
       operationId: addVideoReaction
-      x-tested: false
+      x-tested: true
       tags:
         - Reaction
       parameters:

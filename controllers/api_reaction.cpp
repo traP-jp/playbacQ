@@ -70,10 +70,10 @@ drogon::Task<drogon::HttpResponsePtr> reactions::postReaction(HttpRequestPtr req
 			resp->setBody("Failed to get Redis client");
 			co_return resp;
 		}
-		std::string pending_key = "react:pending:" + videoId;
+		std::string pending_key = "react:pending";
 		auto trans = co_await redis->newTransactionCoro();
 		co_await trans->execCommandCoro("RPUSH %s %s", key.c_str(), reactionStr.c_str());
-		co_await trans->execCommandCoro("SADD %s", pending_key.c_str());
+		co_await trans->execCommandCoro("SADD %s %s", pending_key.c_str(), videoId.c_str());
 		co_await trans->executeCoro();
 
 		// WebSocketでリアルタイムに反応を配信
