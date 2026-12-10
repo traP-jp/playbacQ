@@ -287,7 +287,7 @@ drogon::Task<void> traQAPI::joinChannel(std::string_view channelId)
     auto resp = co_await postToTraQAPI(std::format("/api/v3/bots/{}/actions/join", BotId), {
         { "channelId", channelId.data() }
         }, true);
-    if (resp->getStatusCode() != drogon::k200OK)
+    if (resp->getStatusCode() != drogon::k204NoContent)
         throw std::runtime_error(std::format("Failed to join channel: {}. Error: {}", channelId, resp->getBody()));
     co_return;
 }
@@ -297,7 +297,7 @@ drogon::Task<void> traQAPI::leaveChannel(std::string_view channelId)
     auto resp = co_await postToTraQAPI(std::format("/api/v3/bots/{}/actions/leave", BotId), {
         { "channelId", channelId.data() }
         }, true);
-    if (resp->getStatusCode() != drogon::k200OK)
+    if (resp->getStatusCode() != drogon::k204NoContent)
         throw std::runtime_error(std::format("Failed to leave channel: {}. Error: {}", channelId, resp->getBody()));
     co_return;
 }
