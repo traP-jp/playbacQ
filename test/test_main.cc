@@ -254,7 +254,7 @@ int main(int argc, char** argv)
                         return;
                     }
                     auto resp = drogon::HttpResponse::newHttpResponse();
-                    resp->setStatusCode(drogon::k200OK);
+                    resp->setStatusCode(drogon::k204NoContent);
                     callback(resp);
             },
             { drogon::Post });
@@ -282,7 +282,7 @@ int main(int argc, char** argv)
                     g_traqLeaveCv.notify_all();
 
                     auto resp = drogon::HttpResponse::newHttpResponse();
-                    resp->setStatusCode(drogon::k200OK);
+                    resp->setStatusCode(drogon::k204NoContent);
                     callback(resp);
             },
             { drogon::Post });
