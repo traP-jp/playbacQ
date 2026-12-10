@@ -7,6 +7,9 @@ void traQAPI::initAndStart(const Json::Value& config)
     if (const char* token = std::getenv("TRAQ_TOKEN"); token != nullptr) {
         Token = token;
     }
+    if (const char* token = std::getenv("TRAQ_BOT_ACCESS_TOKEN"); token != nullptr) {
+        BotAccessToken = token;
+    }
     if (const char* apiUrl = std::getenv("TRAQ_API_URL"); apiUrl != nullptr) {
         ApiUrl = apiUrl;
     }
@@ -29,18 +32,20 @@ drogon::Task<drogon::HttpResponsePtr> traQAPI::getFromTraQAPI(
 
 drogon::Task<drogon::HttpResponsePtr> traQAPI::postToTraQAPI(
     const std::string& endpoint,
-    const std::unordered_map<std::string, std::string>& params
+    const std::unordered_map<std::string, std::string>& params,
+    const bool isBot
 ) {
-    co_return co_await callTraQAPI(drogon::Post, endpoint, params);
+    co_return co_await callTraQAPI(drogon::Post, endpoint, params, isBot);
 }
 
 drogon::Task<drogon::HttpResponsePtr> traQAPI::callTraQAPI(
     const drogon::HttpMethod method,
     const std::string& endpoint,
-    const std::unordered_map<std::string, std::string>& params
+    const std::unordered_map<std::string, std::string>& params,
+    const bool isBot
 ) {
-    if (Token.empty()) {
-        std::cerr << "TRAQ_TOKEN is not set. Cannot make request to traQ API." << std::endl;
+    if (Token.empty() || BotAccessToken.empty()) {
+        std::cerr << "TRAQ_TOKEN or TRAQ_BOT_ACCESS_TOKEN is not set. Cannot make request to traQ API." << std::endl;
         auto resp = drogon::HttpResponse::newHttpResponse();
         resp->setStatusCode(drogon::k500InternalServerError);
         resp->setContentTypeCode(drogon::CT_TEXT_PLAIN);
@@ -51,7 +56,7 @@ drogon::Task<drogon::HttpResponsePtr> traQAPI::callTraQAPI(
         auto req = drogon::HttpRequest::newHttpRequest();
         req->setMethod(method);
         req->setPath(endpoint);
-        req->addHeader("Authorization", std::format("Bearer {}", Token));
+        req->addHeader("Authorization", std::format("Bearer {}", isBot ? BotAccessToken : Token));
         for (const auto& [key, value] : params) {
             req->setParameter(key, value);
         }
@@ -69,8 +74,7 @@ drogon::Task<drogon::HttpResponsePtr> traQAPI::callTraQAPI(
             co_return errorResp;
         }
         co_return resp;
-    }
-    catch (const std::exception& e) {
+    } catch (const std::exception& e) {
         std::cerr << "Exception while calling traQ API: " << e.what() << std::endl;
         auto resp = drogon::HttpResponse::newHttpResponse();
         resp->setStatusCode(drogon::k502BadGateway);
@@ -277,7 +281,7 @@ drogon::Task<void> traQAPI::joinChannel(std::string_view channelId)
 
     auto resp = co_await postToTraQAPI(std::format("/api/v3/bots/{}/actions/join", BotId), {
         { "channelId", channelId.data() }
-        });
+        }, true);
     if (resp->getStatusCode() != drogon::k200OK)
         throw std::runtime_error(std::format("Failed to join channel: {}. Error: {}", channelId, resp->getBody()));
     co_return;
@@ -287,7 +291,7 @@ drogon::Task<void> traQAPI::leaveChannel(std::string_view channelId)
 {
     auto resp = co_await postToTraQAPI(std::format("/api/v3/bots/{}/actions/leave", BotId), {
         { "channelId", channelId.data() }
-        });
+        }, true);
     if (resp->getStatusCode() != drogon::k200OK)
         throw std::runtime_error(std::format("Failed to leave channel: {}. Error: {}", channelId, resp->getBody()));
     co_return;
