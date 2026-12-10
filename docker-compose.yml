@@ -33,6 +33,7 @@ services:
       TRAQ_API_URL: ${TRAQ_API_URL:-https://q.trap.jp/api/v3}
       TRAQ_BOT_TOKEN: ${TRAQ_BOT_TOKEN:-}
       TRAQ_BOT_ID: ${TRAQ_BOT_ID:-}
+      TRAQ_BOT_ACCESS_TOKEN: ${TRAQ_BOT_ACCESS_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy
