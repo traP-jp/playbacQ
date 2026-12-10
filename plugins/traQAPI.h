@@ -55,7 +55,7 @@ private:
 
   drogon::Task<drogon::HttpResponsePtr> postToTraQAPI(
     const std::string& endpoint,
-    const std::unordered_map<std::string, std::string>& params = {},
+    const std::unordered_map<std::string, std::string>& body = {},
     const bool isBot = false
   );
 
@@ -63,6 +63,7 @@ private:
     const drogon::HttpMethod method,
     const std::string& endpoint,
     const std::unordered_map<std::string, std::string>& params = {},
+    const std::unordered_map<std::string, std::string>& body = {},
     const bool isBot = false
   );
 

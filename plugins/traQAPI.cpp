@@ -32,16 +32,17 @@ drogon::Task<drogon::HttpResponsePtr> traQAPI::getFromTraQAPI(
 
 drogon::Task<drogon::HttpResponsePtr> traQAPI::postToTraQAPI(
     const std::string& endpoint,
-    const std::unordered_map<std::string, std::string>& params,
+    const std::unordered_map<std::string, std::string>& body,
     const bool isBot
 ) {
-    co_return co_await callTraQAPI(drogon::Post, endpoint, params, isBot);
+    co_return co_await callTraQAPI(drogon::Post, endpoint, {}, body, isBot);
 }
 
 drogon::Task<drogon::HttpResponsePtr> traQAPI::callTraQAPI(
     const drogon::HttpMethod method,
     const std::string& endpoint,
     const std::unordered_map<std::string, std::string>& params,
+    const std::unordered_map<std::string, std::string>& body,
     const bool isBot
 ) {
     if (Token.empty() || BotAccessToken.empty()) {
@@ -53,7 +54,11 @@ drogon::Task<drogon::HttpResponsePtr> traQAPI::callTraQAPI(
         co_return resp;
     }
     try {
-        auto req = drogon::HttpRequest::newHttpRequest();
+        Json::Value jsonBody;
+        for (const auto& [key, value] : body) {
+            jsonBody[key] = value;
+        }
+        auto req = jsonBody.empty() ? drogon::HttpRequest::newHttpRequest() : drogon::HttpRequest::newHttpJsonRequest(jsonBody);
         req->setMethod(method);
         req->setPath(endpoint);
         req->addHeader("Authorization", std::format("Bearer {}", isBot ? BotAccessToken : Token));
