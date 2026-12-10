@@ -402,9 +402,9 @@ drogon::Task<drogon::HttpResponsePtr> videos::postExVideo(HttpRequestPtr req) {
 		co_await mapper.insert(newVideo);
 
 		// ライブ配信かつtraQチャンネルIDが設定されている場合は、BotPluginに登録する。
-		if (!jsonPtr->get("channel_id", "").asString().empty() &&
+		if (!jsonPtr->get("channelId", "").asString().empty() &&
 			videoInfo.type && *videoInfo.type == "youtube live") {
-			std::string channelId = jsonPtr->get("channel_id", "").asString();
+			std::string channelId = jsonPtr->get("channelId", "").asString();
 			// デフォルトの遅延は15秒
 			double delay = jsonPtr->get("delay", 15.0).asDouble();
 			auto botPlugin = drogon::app().getPlugin<BotPlugin>();

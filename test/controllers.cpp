@@ -1561,7 +1561,7 @@ DROGON_TEST(TRAQ_BOT_WEBHOOK_TEST)
 	// チャンネル登録
 	Json::Value exVideoBody;
 	exVideoBody["url"] = "https://www.youtube.com/live/LIVEVIDEO01";
-	exVideoBody["channel_id"] = "channel-id-001";
+	exVideoBody["channelId"] = "channel-id-001";
 	resp = sendSyncRequest(drogon::Post, "/api/ex-videos", exVideoBody);
 	REQUIRE(resp != nullptr);
 	CHECK(resp->getStatusCode() == drogon::k201Created);
