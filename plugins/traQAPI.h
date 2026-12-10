@@ -39,7 +39,7 @@ private:
   // スタンプ画像のキャッシュサイズの上限(最大50MBまでキャッシュする)
   constexpr static int maxStampImageCacheSize = 50 * 1024 * 1024;
 
-  std::string Token;
+  std::string Token, BotAccessToken;
   std::string ApiUrl;
   std::string BotId;
   drogon::HttpClientPtr client;
@@ -55,13 +55,15 @@ private:
 
   drogon::Task<drogon::HttpResponsePtr> postToTraQAPI(
     const std::string& endpoint,
-    const std::unordered_map<std::string, std::string>& params = {}
+    const std::unordered_map<std::string, std::string>& params = {},
+    const bool isBot = false
   );
 
   drogon::Task<drogon::HttpResponsePtr> callTraQAPI(
     const drogon::HttpMethod method,
     const std::string& endpoint,
-    const std::unordered_map<std::string, std::string>& params = {}
+    const std::unordered_map<std::string, std::string>& params = {},
+    const bool isBot = false
   );
 
 public:
