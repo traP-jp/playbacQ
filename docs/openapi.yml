@@ -468,6 +468,44 @@ paths:
           description: "アクセスが拒否されました。"
         "404":
           description: "動画またはコメントが見つかりませんでした。"
+    patch:
+      summary: "コメントを編集する"
+      operationId: editComment
+      x-tested: true
+      tags:
+        - Comment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: "動画のID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment_id:
+                  type: integer
+                  description: "編集するコメントのID"
+                content:
+                  type: string
+                  description: "編集後のコメントの内容"
+      responses:
+        "200":
+          description: "コメントが編集されました。"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+        "403":
+          description: "アクセスが拒否されました。"
+        "404":
+          description: "動画またはコメントが見つかりませんでした。"
+
   /api/videos/{id}/progress:
     get:
       summary: "動画のアップロードの進捗の取得"
