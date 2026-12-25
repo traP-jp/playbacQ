@@ -1005,6 +1005,43 @@ DROGON_TEST(CommentTest)
 	CHECK((*getCommentsJson)[1]["comment"].asString() == "2つ目のコメント");
 	CHECK((*getCommentsJson)[1]["timestamp"].asDouble() == 20.05);
 	CHECK((*getCommentsJson)[1]["command"].asString() == "blue shita");
+	// コメント編集
+	Json::Value editCommentBody;
+	editCommentBody["comment_id"] = (*getCommentsJson)[0]["comment_id"].asInt();
+	editCommentBody["content"] = "編集済みコメント";
+	auto editCommentResp = sendSyncRequest(drogon::Patch, "/api/videos/" + videoId + "/comments", editCommentBody);
+	REQUIRE(editCommentResp != nullptr);
+	CHECK(editCommentResp->getStatusCode() == drogon::k200OK);
+	// コメント編集確認
+	getCommentsResp = sendSyncRequest(drogon::Get, "/api/videos/" + videoId + "/comments");
+	REQUIRE(getCommentsResp != nullptr);
+	CHECK(getCommentsResp->getStatusCode() == drogon::k200OK);
+	getCommentsJson = getCommentsResp->getJsonObject();
+	REQUIRE(getCommentsJson != nullptr);
+	CHECK(getCommentsJson->isArray());
+	CHECK(getCommentsJson->size() == 2);
+	CHECK((*getCommentsJson)[0]["comment"].asString() == "編集済みコメント");
+	CHECK((*getCommentsJson)[0]["timestamp"].asDouble() == 10.02);
+	CHECK((*getCommentsJson)[0]["command"].asString() == "red ue");
+	// JSONでない場合は400
+	auto invalidCommentResp = sendSyncRequest(drogon::Patch, "/api/videos/" + videoId + "/comments");
+	REQUIRE(invalidCommentResp != nullptr);
+	CHECK(invalidCommentResp->getStatusCode() == drogon::k400BadRequest);
+	// コメントIDの指定し忘れは400
+	editCommentBody.removeMember("comment_id");
+	auto missingIdResp = sendSyncRequest(drogon::Patch, "/api/videos/" + videoId + "/comments", editCommentBody);
+	REQUIRE(missingIdResp != nullptr);
+	CHECK(missingIdResp->getStatusCode() == drogon::k400BadRequest);
+	// コメントIDが存在しない場合は404
+	editCommentBody["comment_id"] = 999999;
+	auto notFoundResp = sendSyncRequest(drogon::Patch, "/api/videos/" + videoId + "/comments", editCommentBody);
+	REQUIRE(notFoundResp != nullptr);
+	CHECK(notFoundResp->getStatusCode() == drogon::k404NotFound);
+	// 他人が編集しようとした場合は403
+	editCommentBody["comment_id"] = (*getCommentsJson)[0]["comment_id"].asInt();
+	auto forbiddenResp = sendSyncRequest(drogon::Patch, "/api/videos/" + videoId + "/comments", editCommentBody, {}, "otheruser");
+	REQUIRE(forbiddenResp != nullptr);
+	CHECK(forbiddenResp->getStatusCode() == drogon::k403Forbidden);
 	// コメント削除
 	Json::Value deleteCommentBody;
 	deleteCommentBody["comment_id"] = (*getCommentsJson)[0]["comment_id"].asInt();

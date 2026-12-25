@@ -161,3 +161,61 @@ drogon::Task<drogon::HttpResponsePtr> comments::getEmbedComments(HttpRequestPtr 
     }
     co_return co_await getComments(req, videoId);
 }
+
+drogon::Task<drogon::HttpResponsePtr> comments::editComment(HttpRequestPtr req, std::string videoId) {
+    auto jsonPtr = req->getJsonObject();
+    if (!jsonPtr) {
+        auto resp = drogon::HttpResponse::newHttpResponse();
+        resp->setStatusCode(drogon::HttpStatusCode::k400BadRequest);
+        resp->setBody("Invalid JSON format");
+        co_return resp;
+    }
+    try {
+        int32_t commentId = jsonPtr->get("comment_id", -1).asInt();
+        if (commentId == -1) {
+            auto resp = drogon::HttpResponse::newHttpResponse();
+            resp->setStatusCode(drogon::HttpStatusCode::k400BadRequest);
+            resp->setBody("comment_id is required");
+            co_return resp;
+        }
+        std::string newContent = jsonPtr->get("content", "").asString();
+        drogon::orm::CoroMapper<drogon_model::playbacq::Comments> mapper(drogon::app().getDbClient());
+        // コメントが存在するか確認
+        auto comment = co_await mapper.findByPrimaryKey(commentId);
+        // コメントが動画に紐づいているか確認
+        if (*comment.getVideoId() != videoId) {
+            auto resp = drogon::HttpResponse::newHttpResponse();
+            resp->setStatusCode(drogon::HttpStatusCode::k404NotFound);
+            resp->setBody("Comment not found for this video");
+            co_return resp;
+        }
+        // コメントしたユーザーのみが編集できるか確認
+        std::string userId = req->getAttributes()->get<std::string>("userId");
+        if (*comment.getUserId() != userId) {
+            auto resp = drogon::HttpResponse::newHttpResponse();
+            resp->setStatusCode(drogon::HttpStatusCode::k403Forbidden);
+            resp->setBody("You do not have permission to edit this comment");
+            co_return resp;
+        }
+        // コメントを更新
+        comment.setComment(jsonPtr->get("content", std::move(newContent)).asString());
+        co_await mapper.update(comment);
+
+        auto resp = drogon::HttpResponse::newHttpJsonResponse(comment.toJson());
+        resp->setStatusCode(drogon::HttpStatusCode::k200OK);
+        co_return resp;
+    }
+    catch (const drogon::orm::UnexpectedRows& e) {
+        auto resp = drogon::HttpResponse::newHttpResponse();
+        resp->setStatusCode(drogon::HttpStatusCode::k404NotFound);
+        resp->setBody("Comment not found");
+        co_return resp;
+    }
+    catch (const std::exception& e) {
+        std::cerr << "DB Error: " << e.what() << std::endl;
+        auto resp = drogon::HttpResponse::newHttpResponse();
+        resp->setStatusCode(drogon::HttpStatusCode::k500InternalServerError);
+        resp->setBody("Failed to edit comment: " + std::string(e.what()));
+        co_return resp;
+    }
+}
