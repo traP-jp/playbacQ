@@ -29,7 +29,7 @@ paths:
             type: "string"
           name: "search"
           in: "query"
-          description: "動画のタイトルや説明で検索します。"
+          description: "動画のタイトル、説明、タグ、ユーザー名で検索します。"
         - schema:
             type: "string"
           name: "tag"
@@ -1520,7 +1520,7 @@ components:
           type: number
           format: double
           description: "コメントの投稿時間"
-        userId:
+        user_id:
           type: string
           readOnly: true
           description: "コメントを投稿したユーザーのID"
@@ -1528,7 +1528,7 @@ components:
           type: string
           readOnly: true
           description: "コメントのコマンド(Json文字列)"
-        createdAt:
+        created_at:
           type: string
           format: date-time
           readOnly: true

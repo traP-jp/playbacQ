@@ -127,7 +127,15 @@ drogon::Task<drogon::HttpResponsePtr> videos::getVideos(HttpRequestPtr req) {
 		std::string searchStr = "%" + search.value() + "%";
 		auto titleCriteria = drogon::orm::Criteria(drogon_model::playbacq::Videos::Cols::_title, drogon::orm::CompareOperator::Like, searchStr);
 		auto descriptionCriteria = drogon::orm::Criteria(drogon_model::playbacq::Videos::Cols::_description, drogon::orm::CompareOperator::Like, searchStr);
-		criteria = criteria && (titleCriteria || descriptionCriteria);
+		auto userIdCriteria = drogon::orm::Criteria(drogon_model::playbacq::Videos::Cols::_user_id, drogon::orm::CompareOperator::Like, searchStr);
+		auto tagCriteria = drogon::orm::Criteria(
+			drogon::orm::CustomSql(
+				"EXISTS (SELECT 1 FROM video_tags vt INNER JOIN tags t ON vt.tag_id = t.tag_id "
+				"WHERE vt.video_id = videos.video_id AND t.name LIKE $?)"
+			),
+			std::string(searchStr)
+		);
+		criteria = criteria && (titleCriteria || descriptionCriteria || userIdCriteria || tagCriteria);
 	}
 	if (tag.has_value() && !tag.value().empty()) {
 		drogon::orm::CoroMapper<drogon_model::playbacq::Tags> tagMapper(drogon::app().getDbClient());
