@@ -29,7 +29,7 @@ paths:
             type: "string"
           name: "search"
           in: "query"
-          description: "動画のタイトルや説明で検索します。"
+          description: "動画のタイトル、説明、タグ、ユーザー名で検索します。"
         - schema:
             type: "string"
           name: "tag"
